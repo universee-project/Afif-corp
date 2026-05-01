@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Secure Login | AFIF CORP</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: #020617; color: #ffffff; display: flex; justify-content: center; align-items: center; height: 100vh; width: 100vw; overflow: hidden; }
+        .login-container { width: 90%; max-width: 400px; background: #0f172a; padding: 40px 30px; border-radius: 24px; border: 1px solid #1e293b; box-shadow: 0 20px 50px rgba(0,0,0,0.3); text-align: center; }
+        .brand-logo { font-size: 2.2rem; color: #10b981; margin-bottom: 12px; }
+        .login-container h2 { font-size: 1.5rem; font-weight: 800; margin-bottom: 5px; letter-spacing: -0.5px; }
+        .login-container p { color: #64748b; font-size: 0.9rem; margin-bottom: 30px; }
+        .input-group { margin-bottom: 20px; text-align: left; position: relative; }
+        .input-group label { display: block; font-size: 0.8rem; font-weight: 600; color: #94a3b8; margin-bottom: 8px; margin-left: 5px; }
+        .input-field { width: 100%; padding: 15px 18px; background: #1e293b; border: 1px solid #334155; border-radius: 14px; color: #fff; font-size: 1rem; outline: none; transition: 0.3s; }
+        .input-field:focus { border-color: #10b981; background: #0f172a; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1); }
+        .toggle-password { position: absolute; right: 18px; top: 42px; color: #64748b; cursor: pointer; transition: 0.2s; }
+        .toggle-password:hover { color: #10b981; }
+        .login-btn { width: 100%; padding: 15px; background: #10b981; color: #020617; border: none; border-radius: 14px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: 0.3s; margin-top: 10px; text-transform: uppercase; letter-spacing: 1px; }
+        .login-btn:hover { background: #059669; transform: translateY(-2px); }
+        .error-msg { color: #ef4444; font-size: 0.8rem; margin-top: 15px; display: none; font-weight: 600; }
+        .footer-note { margin-top: 30px; font-size: 0.7rem; color: #475569; text-transform: uppercase; letter-spacing: 1px; }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <div class="login-container">
+        <div class="brand-logo"><i class="fa-solid fa-building-columns"></i></div>
+        <h2>AFIF CORP</h2>
+        <p>Security Access Control</p>
+        <form id="lF">
+            <div class="input-group">
+                <label>Access Identity</label>
+                <input type="text" id="un" class="input-field" placeholder="Username" required autocomplete="off">
+            </div>
+            <div class="input-group">
+                <label>Secret Key</label>
+                <input type="password" id="up" class="input-field" placeholder="••••••••" required>
+                <i class="fa-solid fa-eye toggle-password" id="ei" onclick="tv()"></i>
+            </div>
+            <button type="submit" id="bv" class="login-btn">Verify Identity</button>
+            <div id="ab" class="error-msg">Invalid Credentials! Access Denied.</div>
+        </form>
+        <div class="footer-note">&copy; 2026 AFIF CORP &bull; Encrypted System</div>
+    </div>
+
+    <script type="module">
+        import { initializeApp as i } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase as g, ref as r, get as x } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const _0xCf = {
+            apiKey: "AIzaSyBxZ8wbmUoyOv2BJ1WoBIQkVLGQHgysfVw",
+            authDomain: "afif-corp.firebaseapp.com",
+            databaseURL: "https://afif-corp-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "afif-corp",
+            appId: "1:993781704988:web:91d46997043fa7c66ab2d9"
+        };
+
+        const _a = i(_0xCf);
+        const _d = g(_a);
+
+        sessionStorage.clear();
+
+        window.tv = () => {
+            const p = document.getElementById('up');
+            const e = document.getElementById('ei');
+            p.type = p.type === "password" ? "text" : "password";
+            e.classList.toggle('fa-eye');
+            e.classList.toggle('fa-eye-slash');
+        };
+
+        document.getElementById('lF').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const b = document.getElementById('bv');
+            const u = document.getElementById('un').value.trim();
+            const p = document.getElementById('up').value.trim();
+            const m = document.getElementById('ab');
+
+            b.innerText = "VERIFYING...";
+            b.disabled = true;
+
+            try {
+                // 1. CEK BRANKAS OWNER (AFIF_ADMIN)
+                const sB = await x(r(_d, 'AFIF_ADMIN'));
+                let _f = false;
+
+                if (sB.exists()) {
+                    const aD = sB.val();
+                    if(aD.nama_u === u && aD.pin === p) {
+                        _f = true;
+                        sessionStorage.setItem("isLoggedIn", "true");
+                        sessionStorage.setItem("role", "bos");
+                        window.location.href = '1bos-dash.html';
+                        return;
+                    }
+                }
+
+                // 2. CEK BRANKAS STAF (AFIF_USERS)
+                const sS = await x(r(_d, 'AFIF_USERS'));
+                if (sS.exists()) {
+                    const uS = sS.val();
+                    Object.values(uS).forEach(v => {
+                        if(v.nama_u === u && v.pin === p) {
+                            _f = true;
+                            sessionStorage.setItem("isLoggedIn", "true");
+                            sessionStorage.setItem("role", "staf");
+                            sessionStorage.setItem("stafName", v.nama);
+                            window.location.href = '4staf-dash.html';
+                        }
+                    });
+                }
+
+                // TIDAK ADA PINTU BELAKANG - HARUS DATA CLOUD
+                if(!_f) {
+                    m.style.display = 'block';
+                    setTimeout(() => m.style.display = 'none', 3000);
+                }
+            } catch (err) {
+                alert("Network Auth Error");
+            } finally {
+                b.innerText = "Verify Identity";
+                b.disabled = false;
+            }
+        });
+
+        document.onkeydown = (e) => {
+            if(e.keyCode == 123 || (e.ctrlKey && e.shiftKey && (e.keyCode == 73 || e.keyCode == 74)) || (e.ctrlKey && e.keyCode == 85)) return false;
+        };
+    </script>
+</body>
+</html>

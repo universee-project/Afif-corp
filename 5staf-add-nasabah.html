@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tambah Nasabah | AFIF CORP</title>
+    <script>
+        if (sessionStorage.getItem("isLoggedIn") !== "true") window.location.replace("index.html");
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: #020617; color: #ffffff; padding-bottom: 50px; }
+        .header { background: #0f172a; padding: 20px; display: flex; align-items: center; gap: 15px; border-bottom: 1px solid #1e293b; position: sticky; top: 0; z-index: 100; }
+        .header a { color: #10b981; text-decoration: none; font-size: 1.2rem; }
+        .header h2 { font-size: 1.1rem; font-weight: 800; }
+        .container { padding: 20px; max-width: 500px; margin: 0 auto; }
+        .form-card { background: #0f172a; border: 1px solid #1e293b; padding: 25px; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .input-group { margin-bottom: 20px; }
+        .input-group label { display: block; font-size: 0.75rem; color: #64748b; margin-bottom: 8px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+        .input-field, select { width: 100%; padding: 15px; background: #1e293b; border: 1px solid #334155; border-radius: 14px; color: #fff; outline: none; font-size: 1rem; transition: 0.3s; }
+        .input-field:focus, select:focus { border-color: #10b981; background: #0f172a; }
+        .btn-save { width: 100%; padding: 18px; background: #10b981; color: #020617; border: none; border-radius: 14px; font-weight: 800; cursor: pointer; transition: 0.3s; text-transform: uppercase; letter-spacing: 1px; margin-top: 10px; }
+        .btn-save:hover { background: #059669; transform: translateY(-2px); }
+        .info-box { background: rgba(16, 185, 129, 0.05); border: 1px dashed rgba(16, 185, 129, 0.2); padding: 15px; border-radius: 12px; margin-bottom: 25px; font-size: 0.8rem; color: #94a3b8; }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <header class="header">
+        <a href="4staf-dash.html"><i class="fa-solid fa-arrow-left"></i></a>
+        <h2>Input Nasabah Baru</h2>
+    </header>
+
+    <main class="container">
+        <div class="info-box">
+            <i class="fa-solid fa-user-shield" style="color: #10b981; margin-right: 5px;"></i>
+            Operator: <b style="color: #fff;" id="sNL">...</b>
+        </div>
+
+        <div class="form-card">
+            <form id="fAN">
+                <div class="input-group">
+                    <label>Nama Lengkap</label>
+                    <input type="text" id="un" class="input-field" placeholder="Nama Nasabah" required>
+                </div>
+                <div class="input-group">
+                    <label>Alamat / Area</label>
+                    <input type="text" id="ua" class="input-field" placeholder="Contoh: Gamping" required>
+                </div>
+                <div class="input-group">
+                    <label>No Telp / WA</label>
+                    <input type="number" id="uw" class="input-field" placeholder="08xxx">
+                </div>
+                <div class="input-group">
+                    <label>Hari Angsuran</label>
+                    <select id="uh" required>
+                        <option value="">-- Pilih Hari --</option>
+                        <option value="Senin">Senin</option>
+                        <option value="Selasa">Selasa</option>
+                        <option value="Rabu">Rabu</option>
+                        <option value="Kamis">Kamis</option>
+                        <option value="Jumat">Jumat</option>
+                        <option value="Sabtu">Sabtu</option>
+                        <option value="Minggu">Minggu</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Tanggal Pinjam</label>
+                    <input type="text" id="ut" class="input-field" placeholder="01/05" required>
+                </div>
+                <div class="input-group">
+                    <label>Besar Pinjaman</label>
+                    <input type="number" id="up" class="input-field" placeholder="1000000" required>
+                </div>
+                <button type="submit" id="btnS" class="btn-save">Daftarkan Nasabah</button>
+            </form>
+        </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp as iA } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase as gD, ref as rF, get as gT, push as pH, set as sT } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const _0xC = {
+            apiKey: "AIzaSyBxZ8wbmUoyOv2BJ1WoBIQkVLGQHgysfVw",
+            authDomain: "afif-corp.firebaseapp.com",
+            databaseURL: "https://afif-corp-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "afif-corp",
+            appId: "1:993781704988:web:91d46997043fa7c66ab2d9"
+        };
+
+        const _aP = iA(_0xC);
+        const _dB = gD(_aP);
+        const _sN = sessionStorage.getItem("stafName") || "STAF";
+        document.getElementById('sNL').innerText = _sN;
+
+        document.getElementById('fAN').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btnS');
+            const n = document.getElementById('un').value.toUpperCase().trim();
+            const a = document.getElementById('ua').value.trim();
+            const w = document.getElementById('uw').value || "-";
+            const h = document.getElementById('uh').value;
+            const t = document.getElementById('ut').value;
+            const p = parseInt(document.getElementById('up').value);
+
+            btn.disabled = true;
+            btn.innerText = "MENYIMPAN...";
+
+            try {
+                const _nR = rF(_dB, 'PINTU_NASABAH');
+                const _sP = await gT(_nR);
+                let _gI = Date.now();
+                let _mX = "BERHASIL! Data nasabah telah masuk Cloud.";
+
+                if (_sP.exists()) {
+                    const _all = Object.values(_sP.val());
+                    const _old = _all.find(x => x.nama === n && x.alamat === a && x.stafPencatat === _sN);
+                    if (_old) {
+                        _gI = _old.groupId;
+                        const _cnt = _all.filter(x => x.groupId === _gI).length;
+                        _mX = "NASABAH LAMA! Ditambahkan sebagai Kartu ke-" + (_cnt + 1);
+                    }
+                }
+
+                const _newK = pH(_nR);
+                await sT(_newK, {
+                    id: _newK.key,
+                    groupId: _gI,
+                    stafPencatat: _sN,
+                    stafLapangan: _sN,
+                    nama: n,
+                    alamat: a,
+                    wa: w,
+                    hariAngsuran: h,
+                    nominalPinjam: p,
+                    nominalAngsuran: p / 10,
+                    tglDaftar: t,
+                    tglInput: new Date().toISOString().split('T')[0],
+                    angsuranMasuk: 0,
+                    status: "Aktif"
+                });
+
+                alert(_mX);
+                window.location.href = "8staf-list-nasabah.html";
+            } catch (err) {
+                alert("Gagal koneksi Cloud!");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Daftarkan Nasabah";
+            }
+        });
+
+        document.onkeydown = (e) => {
+            if(e.keyCode == 123 || (e.ctrlKey && e.shiftKey && (e.keyCode == 73 || e.keyCode == 74)) || (e.ctrlKey && e.keyCode == 85)) return false;
+        };
+    </script>
+</body>
+</html>

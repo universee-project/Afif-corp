@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kelola Akun Staf | AFIF CORP</title>
+    <script>
+        if (sessionStorage.getItem("isLoggedIn") !== "true" || sessionStorage.getItem("role") !== "bos") {
+            window.location.replace("index.html");
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: #020617; color: #ffffff; padding-bottom: 50px; }
+        .header { background: #0f172a; padding: 20px; display: flex; align-items: center; gap: 15px; border-bottom: 1px solid #1e293b; position: sticky; top: 0; z-index: 100; }
+        .header a { color: #10b981; text-decoration: none; font-size: 1.2rem; }
+        .header h2 { font-size: 1.1rem; font-weight: 800; }
+        .container { padding: 20px; max-width: 600px; margin: 0 auto; }
+        .card { background: #0f172a; border: 1px solid #1e293b; padding: 25px; border-radius: 24px; margin-bottom: 25px; }
+        .card h3 { font-size: 1rem; margin-bottom: 20px; color: #10b981; display: flex; align-items: center; gap: 10px; }
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 8px; font-weight: 600; }
+        .input-group input { width: 100%; padding: 14px; background: #1e293b; border: 1px solid #334155; border-radius: 14px; color: #fff; outline: none; transition: 0.3s; }
+        .input-group input:focus { border-color: #10b981; }
+        .btn-add { width: 100%; padding: 15px; background: #10b981; color: #020617; border: none; border-radius: 12px; font-weight: 800; cursor: pointer; transition: 0.3s; }
+        .btn-add:hover { background: #059669; }
+        .staf-item { background: #1e293b; padding: 15px 20px; border-radius: 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.05); }
+        .staf-info h4 { font-size: 0.95rem; color: #fff; display: flex; align-items: center; gap: 8px; }
+        .staf-info p { font-size: 0.75rem; color: #64748b; }
+        .badge-bos { background: #10b981; color: #020617; font-size: 0.6rem; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
+        .action-btns { display: flex; gap: 8px; }
+        .btn-action { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; border: none; cursor: pointer; transition: 0.3s; font-size: 0.9rem; }
+        .btn-edit { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
+        .btn-edit:hover { background: #38bdf8; color: #fff; }
+        .btn-delete { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+        .btn-delete:hover { background: #ef4444; color: #fff; }
+        .btn-lock { color: #475569; background: rgba(71, 85, 105, 0.1); cursor: not-allowed; }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <header class="header">
+        <a href="1bos-dash.html"><i class="fa-solid fa-arrow-left"></i></a>
+        <h2>Manajemen Akun Staf</h2>
+    </header>
+
+    <main class="container">
+        <div class="card">
+            <h3><i class="fa-solid fa-user-plus"></i> Tambah Staf Baru</h3>
+            <form id="sf">
+                <div class="input-group">
+                    <label>Nama Lengkap</label>
+                    <input type="text" id="sn" placeholder="Nama Staf" required>
+                </div>
+                <div class="input-group">
+                    <label>Username (Akses Login)</label>
+                    <input type="text" id="su" placeholder="Username" required>
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="sp" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn-add">SIMPAN AKUN STAF</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3><i class="fa-solid fa-users-gear"></i> Daftar Akun Aktif</h3>
+            <div id="sl"></div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp as iA } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase as gD, ref as rF, onValue as oV, set as sT, push as pH, remove as rM } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const _0xCf = {
+            apiKey: "AIzaSyBxZ8wbmUoyOv2BJ1WoBIQkVLGQHgysfVw",
+            authDomain: "afif-corp.firebaseapp.com",
+            databaseURL: "https://afif-corp-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "afif-corp",
+            appId: "1:993781704988:web:91d46997043fa7c66ab2d9"
+        };
+
+        const _aP = iA(_0xCf);
+        const _dB = gD(_aP);
+        const _uR = rF(_dB, 'AFIF_USERS');
+        const _aR = rF(_dB, 'AFIF_ADMIN');
+
+        let _uD = {};
+        let _aD = { nama: "Owner Afif", nama_u: "bos", pin: "123" };
+
+        oV(_aR, (s) => { if(s.exists()) _aD = s.val(); rL(); });
+        oV(_uR, (s) => { _uD = s.val() || {}; rL(); });
+
+        function rL() {
+            const l = document.getElementById('sl');
+            l.innerHTML = '';
+            rI(_aD, 'admin', true);
+            Object.keys(_uD).forEach(k => rI(_uD[k], k, false));
+        }
+
+        function rI(d, k, iB) {
+            const l = document.getElementById('sl');
+            const i = document.createElement('div');
+            i.className = 'staf-item';
+            i.innerHTML = `
+                <div class="staf-info">
+                    <h4>${d.nama} ${iB ? '<span class="badge-bos">Owner</span>' : ''}</h4>
+                    <p>User: ${iB ? d.nama_u : d.nama_u} | Pass: ${d.pin}</p>
+                </div>
+                <div class="action-btns">
+                    <button class="btn-action btn-edit" onclick="eA('${k}', ${iB})">
+                        <i class="fa-solid fa-gear"></i>
+                    </button>
+                    ${iB ? `<button class="btn-action btn-lock"><i class="fa-solid fa-lock"></i></button>` : 
+                    `<button class="btn-action btn-delete" onclick="hA('${k}')"><i class="fa-solid fa-trash-can"></i></button>`}
+                </div>`;
+            l.appendChild(i);
+        }
+
+        document.getElementById('sf').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const u = document.getElementById('su').value.trim();
+            if (u.toLowerCase() === _aD.nama_u.toLowerCase()) return alert("Username pusat terpakai!");
+            
+            pH(_uR, {
+                nama: document.getElementById('sn').value.trim(),
+                nama_u: u,
+                pin: document.getElementById('sp').value.trim(),
+                role: "Staf"
+            }).then(() => {
+                document.getElementById('sf').reset();
+                alert("Akun Staf Tersimpan!");
+            });
+        });
+
+        window.eA = (k, iB) => {
+            if (iB) {
+                const nN = prompt("Ubah Nama Owner:", _aD.nama);
+                const nU = prompt("Ubah Username Owner:", _aD.nama_u);
+                const nP = prompt("Ubah Password Owner:", _aD.pin);
+                if (nN && nU && nP) sT(_aR, { nama: nN, nama_u: nU.trim(), pin: nP.trim(), role: "Admin" });
+            } else {
+                const d = _uD[k];
+                const nN = prompt("Ubah Nama:", d.nama);
+                const nU = prompt("Ubah Username:", d.nama_u);
+                const nP = prompt("Ubah Password:", d.pin);
+                if (nN && nU && nP) sT(rF(_dB, 'AFIF_USERS/' + k), { nama: nN, nama_u: nU.trim(), pin: nP.trim(), role: "Staf" });
+            }
+        };
+
+        window.hA = (k) => { if (confirm("Hapus permanen?")) rM(rF(_dB, 'AFIF_USERS/' + k)); };
+
+        document.onkeydown = (e) => {
+            if(e.keyCode == 123 || (e.ctrlKey && e.shiftKey && (e.keyCode == 73 || e.keyCode == 74)) || (e.ctrlKey && e.keyCode == 85)) return false;
+        };
+    </script>
+</body>
+</html>

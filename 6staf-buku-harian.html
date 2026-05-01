@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Meja Kerja | AFIF CORP</title>
+    <script>
+        if (sessionStorage.getItem("isLoggedIn") !== "true") {
+            window.location.replace("index.html");
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: #020617; color: #ffffff; padding-bottom: 30px; }
+        .header { background: #0f172a; padding: 20px; display: flex; align-items: center; gap: 15px; border-bottom: 1px solid #1e293b; position: sticky; top: 0; z-index: 100; }
+        .header a { color: #10b981; text-decoration: none; font-size: 1.2rem; }
+        .header h2 { font-size: 1.1rem; font-weight: 800; }
+        .container { padding: 20px; }
+        .shelf-label { color: #64748b; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 20px; display: block; padding-left: 5px; }
+        .book-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        .book-card { background: #0f172a; border: 1px solid #1e293b; padding: 25px 15px; border-radius: 20px; text-align: center; text-decoration: none; color: white; transition: 0.3s; display: flex; flex-direction: column; align-items: center; gap: 12px; cursor: pointer; }
+        .book-card:active { transform: scale(0.95); background: #1e293b; border-color: #10b981; }
+        .book-icon { width: 50px; height: 50px; background: rgba(16, 185, 129, 0.1); color: #10b981; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
+        .book-card span { font-size: 0.9rem; font-weight: 700; text-transform: capitalize; }
+        .book-card.sun .book-icon { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+        .book-card.sun span { color: #ef4444; }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <header class="header">
+        <a href="4staf-dash.html"><i class="fa-solid fa-arrow-left"></i></a>
+        <h2>Meja Kerja</h2>
+    </header>
+
+    <main class="container">
+        <span class="shelf-label">Pilih Buku Harian</span>
+        <div class="book-grid" id="mK">
+            <!-- Render via JS for Security -->
+        </div>
+    </main>
+
+    <script type="module">
+        // Jalur rahasia navigasi harian
+        const _h = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+        const _g = document.getElementById('mK');
+
+        _h.forEach((x) => {
+            const i = document.createElement('div');
+            i.className = `book-card ${x === 'Minggu' ? 'sun' : ''}`;
+            i.onclick = () => _bB(x);
+            i.innerHTML = `
+                <div class="book-icon"><i class="fa-solid fa-book"></i></div>
+                <span>${x}</span>
+            `;
+            _g.appendChild(i);
+        });
+
+        window._bB = (h) => {
+            sessionStorage.setItem("selectedDay", h);
+            window.location.href = "7staf-buka-buku.html";
+        };
+
+        document.onkeydown = (e) => {
+            if(e.keyCode == 123 || (e.ctrlKey && e.shiftKey && (e.keyCode == 73 || e.keyCode == 74)) || (e.ctrlKey && e.keyCode == 85)) return false;
+        };
+    </script>
+</body>
+</html>

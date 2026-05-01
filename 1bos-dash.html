@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Owner Insights | AFIF CORP</title>
+    <script>
+        if (sessionStorage.getItem("isLoggedIn") !== "true" || sessionStorage.getItem("role") !== "bos") {
+            window.location.replace("index.html"); 
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        html, body { background-color: #020617; color: #ffffff; overflow-x: hidden; width: 100%; height: 100%; }
+        
+        /* Sidebar & Header Original */
+        .sidebar { width: 280px; background: #0f172a; border-left: 1px solid #1e293b; padding: 30px 20px; height: 100vh; position: fixed; right: -280px; top: 0; z-index: 2000; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); overflow-y: auto; }
+        .sidebar.active { right: 0; } 
+        .brand-logo-sidebar { font-size: 1.2rem; font-weight: 800; color: #10b981; margin-bottom: 25px; display: flex; align-items: center; gap: 12px; padding-left: 10px; }
+        .nav-menu { list-style: none; }
+        .nav-link { text-decoration: none; color: #94a3b8; padding: 14px 18px; border-radius: 14px; display: flex; align-items: center; gap: 15px; font-weight: 600; font-size: 0.95rem; transition: 0.3s; margin-bottom: 8px; cursor: pointer; }
+        .nav-link.active { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+        .nav-link:hover { background: #1e293b; color: #fff; }
+        .cal-container { background: #1e293b; border-radius: 20px; padding: 15px; margin: 20px 0; border: 1px solid #334155; }
+        .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding: 0 5px; }
+        .cal-month { font-size: 0.85rem; font-weight: 800; color: #fff; text-transform: uppercase; }
+        .cal-nav-btn { background: none; border: none; color: #10b981; cursor: pointer; padding: 5px; }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+        .cal-day-name { font-size: 0.6rem; font-weight: 800; color: #64748b; padding-bottom: 5px; }
+        .cal-date { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 600; border-radius: 50%; cursor: pointer; transition: 0.2s; }
+        .cal-date:hover { background: rgba(255,255,255,0.1); }
+        .is-holiday { background: #ef4444 !important; color: white !important; font-weight: 800; box-shadow: 0 0 10px rgba(239, 68, 68, 0.4); }
+        .is-today { border: 1px solid #10b981; color: #10b981; }
+        .top-header { background: #0f172a; padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1e293b; position: sticky; top: 0; z-index: 1000; }
+        .brand-logo-top { font-weight: 800; color: #10b981; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; }
+        .menu-btn { background: #1e293b; color: #10b981; border: none; width: 45px; height: 45px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .container { width: 100%; padding: 25px; transition: 0.4s; }
+        .r-t-c { color: #10b981; font-size: 0.85rem; font-weight: 800; margin: 10px 0; display: flex; align-items: center; gap: 10px; }
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: none; z-index: 1500; backdrop-filter: blur(4px); }
+        .overlay.show { display: block; }
+
+        /* --- ADAPTASI INSIGHT FILE 4 (GLOBAL) --- */
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; }
+        .stat-box { background: #0f172a; border: 1px solid #1e293b; border-radius: 20px; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; text-align: center; min-height: 115px; justify-content: space-between; }
+        .pc-ring { position: relative; width: 55px; height: 55px; }
+        .pc-ring svg { transform: rotate(-90deg); width: 55px; height: 55px; }
+        .pc-ring circle { fill: none; stroke-width: 6; stroke-linecap: round; }
+        .pc-ring .bg { stroke: #1e293b; }
+        .pc-ring .progress { stroke: #10b981; stroke-dasharray: 157; stroke-dashoffset: 157; transition: 1s ease; }
+        .pc-ring .progress.weekly { stroke: #3b82f6; }
+        .pc-percent { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 800; }
+        .stat-label { font-size: 0.55rem; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 4px; }
+        .stat-val { font-size: 0.7rem; font-weight: 800; color: #fff; }
+
+        .w-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 20px; }
+        .w-day { background: #0f172a; border: 1px solid #1e293b; padding: 10px 5px; border-radius: 15px; text-align: center; cursor: pointer; transition: 0.3s; }
+        .w-day.active { border-color: #10b981; background: rgba(16, 185, 129, 0.15); transform: scale(1.05); }
+        .w-day span { display: block; font-size: 0.6rem; font-weight: 800; color: #64748b; text-transform: uppercase; }
+
+        .i-card { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border: 1px solid #334155; border-radius: 24px; padding: 20px; margin-top: 20px; }
+        .i-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .i-label { font-size: 0.75rem; font-weight: 800; color: #94a3b8; }
+        .i-val { font-size: 1.5rem; font-weight: 800; color: #fff; }
+        .i-sub { font-size: 0.7rem; color: #10b981; font-weight: 700; }
+        .i-title-day { color: #10b981; font-weight: 800; font-size: 0.9rem; margin-bottom: 10px; display: block; text-transform: uppercase; }
+
+        .list-box { background: #0f172a; border: 1px solid #1e293b; border-radius: 20px; margin-top: 20px; padding: 15px; }
+        .list-title { font-size: 0.8rem; font-weight: 800; color: #94a3b8; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+        .list-summary { display: flex; gap: 6px; margin-bottom: 15px; flex-wrap: wrap; }
+        .sum-tag { font-size: 0.55rem; font-weight: 800; padding: 4px 8px; border-radius: 6px; }
+
+        .n-item { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #1e293b; font-size: 0.85rem; align-items: center; }
+        .n-info b { display: block; color: #fff; font-size: 0.85rem; }
+        .n-info span { font-size: 0.7rem; color: #64748b; font-weight: 700; }
+        .n-tag { padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 0.65rem; text-transform: uppercase; min-width: 80px; text-align: center; }
+        .t-genap { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+        .t-kurang { background: rgba(251, 191, 36, 0.1); color: #fbbf24; }
+        .t-belum { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+
+        .asset-card { background: #10b981; color: #020617; border-radius: 20px; padding: 20px; margin-top: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .asset-info h4 { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; opacity: 0.8; }
+        .asset-info p { font-size: 1.4rem; font-weight: 800; }
+
+        @media (min-width: 1024px) { .sidebar { left: 0; right: auto; border-right: 1px solid #1e293b; border-left: none; } .container { margin-left: 280px; width: calc(100% - 280px); padding: 40px 60px; } .top-header { display: none; } }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <div class="overlay" id="ovl" onclick="tsb()"></div>
+
+    <header class="top-header">
+        <div class="brand-logo-top"><i class="fa-solid fa-building-columns"></i> <span>AFIF CORP.</span></div>
+        <button class="menu-btn" onclick="tsb()"><i class="fa-solid fa-bars-staggered"></i></button>
+    </header>
+
+    <nav class="sidebar" id="sb">
+        <div class="brand-logo-sidebar"><i class="fa-solid fa-sliders"></i> <span>PENGATURAN</span></div>
+        <ul class="nav-menu">
+            <li><a onclick="tsb()" class="nav-link active"><i class="fa-solid fa-chart-line"></i> Dashboard</a></li>
+            <li><a href="3bos-lihat-all-akun-staf.html" class="nav-link"><i class="fa-solid fa-users"></i> Kelola Staf</a></li>
+            <li><a href="2bos-kelola-akun.html" class="nav-link"><i class="fa-solid fa-user-check"></i> Kelola Akun</a></li>
+            <li style="margin-top: 20px;">
+                <p style="color: #64748b; font-size: 0.65rem; font-weight: 800; padding-left: 15px; margin-bottom: 5px;">TAP UNTUK LIBURKAN</p>
+                <div class="cal-container">
+                    <div class="cal-header">
+                        <button class="cal-nav-btn" onclick="cm(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+                        <span class="cal-month" id="mText"></span>
+                        <button class="cal-nav-btn" onclick="cm(1)"><i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                    <div class="cal-grid">
+                        <div class="cal-day-name">S</div><div class="cal-day-name">S</div><div class="cal-day-name">R</div>
+                        <div class="cal-day-name">K</div><div class="cal-day-name">J</div><div class="cal-day-name">S</div>
+                        <div class="cal-day-name">M</div>
+                    </div>
+                    <div class="cal-grid" id="cDs"></div>
+                </div>
+            </li>
+            <li style="margin-top: 10px;"><a onclick="sld()" class="nav-link" style="color: #10b981; font-size: 0.7rem;"><i class="fa-solid fa-cloud-arrow-up"></i> Sync Local to Cloud</a></li>
+            <li><a onclick="doL()" class="nav-link" style="color: #ef4444;"><i class="fa-solid fa-power-off"></i> Logout</a></li>
+        </ul>
+    </nav>
+
+    <main class="container">
+        <div class="welcome-msg">
+            <h1 style="letter-spacing: -2px; font-size: 2.2rem;">HQ Global Insights</h1>
+            <div id="rTC_B" class="r-t-c"></div>
+            <p style="color: #64748b;">Monitoring seluruh kinerja AFIF CORP hari ini.</p>
+        </div>
+
+        <!-- STATS GRID GLOBAL (SAMA PERSIS FILE 4) -->
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="pc-ring">
+                    <svg><circle class="bg" cx="27.5" cy="27.5" r="25"></circle><circle id="pcCircle" class="progress" cx="27.5" cy="27.5" r="25"></circle></svg>
+                    <div class="pc-percent" id="pcText" style="color:#10b981">0%</div>
+                </div>
+                <span class="stat-label">Skor Harian Global</span>
+            </div>
+            <div class="stat-box">
+                <div class="pc-ring">
+                    <svg><circle class="bg" cx="27.5" cy="27.5" r="25"></circle><circle id="wkCircle" class="progress weekly" cx="27.5" cy="27.5" r="25"></circle></svg>
+                    <div class="pc-percent" id="wkText" style="color:#3b82f6">0%</div>
+                </div>
+                <span class="stat-label">Skor Mingguan Global</span>
+            </div>
+            <div class="stat-box">
+                <i class="fa-solid fa-wallet" style="color: #f59e0b; font-size: 1.1rem; margin-top:5px;"></i>
+                <div>
+                    <span class="stat-label">Total Company Masuk</span>
+                    <div class="stat-val" id="wkVal">Rp 0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="w-grid" id="wG">
+            <div class="w-day" onclick="_selH('Senin')" id="d-Senin"><span>Sen</span></div>
+            <div class="w-day" onclick="_selH('Selasa')" id="d-Selasa"><span>Sel</span></div>
+            <div class="w-day" onclick="_selH('Rabu')" id="d-Rabu"><span>Rab</span></div>
+            <div class="w-day" onclick="_selH('Kamis')" id="d-Kamis"><span>Kam</span></div>
+            <div class="w-day" onclick="_selH('Jumat')" id="d-Jumat"><span>Jum</span></div>
+            <div class="w-day" onclick="_selH('Sabtu')" id="d-Sabtu"><span>Sab</span></div>
+            <div class="w-day" onclick="_selH('Minggu')" id="d-Minggu"><span>Min</span></div>
+        </div>
+
+        <div class="i-card">
+            <span class="i-title-day" id="viewTitle">HARI INI</span>
+            <div class="i-row">
+                <div><span class="i-label">GLOBAL STORTING</span><div class="i-val" id="tgVal">Rp 0</div></div>
+                <div style="text-align:right;"><span class="i-label">COMPANY REAL IN</span><div class="i-sub" id="inVal">Rp 0</div></div>
+            </div>
+            <div style="width:100%; height:8px; background:#1e293b; border-radius:10px; overflow:hidden;">
+                <div id="pBar" style="width:0%; height:100%; background:#10b981; transition:0.8s ease;"></div>
+            </div>
+        </div>
+
+        <div class="list-box">
+            <div class="list-title"><i class="fa-solid fa-clipboard-list"></i> DETAIL TAGIHAN GLOBAL <span id="dateLabel"></span></div>
+            <div class="list-summary" id="listSum"></div>
+            <div id="listCont"></div>
+        </div>
+
+        <div class="asset-card">
+            <div class="asset-info"><h4>Total Aset Di Lapangan (Global)</h4><p id="asVal">Rp 0</p></div>
+            <i class="fa-solid fa-money-bill-trend-up fa-2xl" style="opacity:0.3;"></i>
+        </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp as i } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase as g, ref as r, onValue as o, set as s } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const _0xc = {
+            apiKey: "AIzaSyBxZ8wbmUoyOv2BJ1WoBIQkVLGQHgysfVw",
+            authDomain: "afif-corp.firebaseapp.com",
+            databaseURL: "https://afif-corp-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "afif-corp",
+            appId: "1:993781704988:web:91d46997043fa7c66ab2d9"
+        };
+
+        const _a = i(_0xc);
+        const _d = g(_a);
+        const _hR = r(_d, 'AFIF_HOLIDAYS');
+        const _nR = r(_d, 'PINTU_NASABAH');
+
+        function _uT() {
+            const _n = new Date();
+            const _f = new Intl.DateTimeFormat('id-ID', {
+                weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+                hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+            }).format(_n);
+            const el = document.getElementById('rTC_B');
+            if(el) el.innerHTML = `<i class="fa-solid fa-calendar-check"></i> ${_f} WIB`;
+        }
+        setInterval(_uT, 1000);
+        _uT();
+
+        // LOGIKA DATA GLOBAL (DIADAPTASI DARI FILE 4)
+        let _raw = {};
+        let _activeH = new Intl.DateTimeFormat('id-ID', { weekday: 'long' }).format(new Date());
+
+        window._selH = (h) => { _activeH = h; _render(); };
+
+        o(_nR, (snap) => {
+            _raw = snap.val() || {};
+            _render();
+        });
+
+        function _render() {
+            const now = new Date();
+            const todayName = new Intl.DateTimeFormat('id-ID', { weekday: 'long' }).format(now);
+            
+            const getKunciTgl = (dayName) => {
+                const names = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+                const targetIdx = names.indexOf(dayName);
+                const currentIdx = now.getDay();
+                const diff = targetIdx - currentIdx;
+                const d = new Date(now);
+                d.setDate(now.getDate() + diff);
+                return d.getDate() + "/" + (d.getMonth() + 1);
+            };
+
+            const kunciTgl = getKunciTgl(_activeH);
+            document.getElementById('viewTitle').innerText = _activeH === todayName ? "HARI INI (GLOBAL)" : "HARI " + _activeH.toUpperCase() + " (GLOBAL)";
+            document.getElementById('dateLabel').innerText = `(${kunciTgl})`;
+
+            document.querySelectorAll('.w-day').forEach(el => el.classList.remove('active'));
+            const dayEl = document.getElementById('d-' + _activeH);
+            if(dayEl) dayEl.classList.add('active');
+
+            let stortingVal = 0, masukHarian = 0, totalPiutang = 0;
+            let weeklyTarget = 0, weeklyIn = 0;
+            let countH = { genap: 0, kurang: 0, belum: 0 };
+            let listData = [];
+
+            // Reset Otomatis Senin (Rentang Senin - Minggu)
+            const curr = new Date();
+            const dayNum = curr.getDay() || 7;
+            const monday = new Date(curr.setDate(curr.getDate() - dayNum + 1));
+            let weekDates = [];
+            for(let i=0; i<7; i++) {
+                let d = new Date(monday);
+                d.setDate(monday.getDate() + i);
+                weekDates.push(d.getDate() + "/" + (d.getMonth() + 1));
+            }
+
+            Object.values(_raw).forEach(n => {
+                // GLOBAL: TANPA FILTER STAF
+                const sl = (parseFloat(n.nominalPinjam) || 0) * 1.3;
+                let terbayarGlobal = 0, inDayNasabah = 0;
+                
+                for(let i=1; i<=17; i++) {
+                    let v = n.log && n.log['ang'+i] ? parseFloat(n.log['ang'+i]) : 0;
+                    if(!isNaN(v)) terbayarGlobal += (v * 1000);
+                    
+                    let tglLog = n.log ? n.log['tgl'+i] : "";
+                    if(tglLog === kunciTgl) inDayNasabah += v;
+                    if(weekDates.includes(tglLog)) weeklyIn += (v * 1000);
+                }
+                
+                const ss = sl - terbayarGlobal;
+                if(ss > 0) totalPiutang += ss;
+
+                // Target mingguan global
+                if(ss > 0) {
+                    const tarN = Math.floor((sl / 10) / 1000);
+                    weeklyTarget += tarN;
+                }
+
+                // Data harian global
+                if(ss > 0 && n.hariAngsuran === _activeH) {
+                    const nominalAng = Math.floor((sl / 10) / 1000);
+                    stortingVal += nominalAng;
+
+                    if(inDayNasabah === 0) {
+                        listData.push({ nama: n.nama, staf: n.stafLapangan, target: nominalAng, status: "Belum Bayar", kelas: "t-belum" });
+                        countH.belum++;
+                    } else {
+                        if(inDayNasabah >= nominalAng) {
+                            listData.push({ nama: n.nama, staf: n.stafLapangan, target: nominalAng, status: "Genap", kelas: "t-genap" });
+                            countH.genap++;
+                        } else {
+                            listData.push({ nama: n.nama, staf: n.stafLapangan, target: nominalAng, status: "Kurang", kelas: "t-kurang" });
+                            countH.kurang++;
+                        }
+                    }
+                }
+                masukHarian += inDayNasabah;
+            });
+
+            // UPDATE UI
+            document.getElementById('tgVal').innerText = "Rp " + (stortingVal * 1000).toLocaleString('id-ID');
+            document.getElementById('inVal').innerText = "Rp " + (masukHarian * 1000).toLocaleString('id-ID');
+            document.getElementById('asVal').innerText = "Rp " + totalPiutang.toLocaleString('id-ID');
+            document.getElementById('wkVal').innerText = "Rp " + weeklyIn.toLocaleString('id-ID');
+            
+            // SKOR HARIAN
+            const pDay = stortingVal > 0 ? Math.round((masukHarian / stortingVal) * 100) : 0;
+            document.getElementById('pcText').innerText = pDay + "%";
+            document.getElementById('pcCircle').style.strokeDashoffset = 157 - (157 * Math.min(pDay, 100)) / 100;
+            document.getElementById('pBar').style.width = Math.min(pDay, 100) + "%";
+
+            // SKOR MINGGUAN
+            const pWeek = weeklyTarget > 0 ? Math.round(((weeklyIn/1000) / weeklyTarget) * 100) : 0;
+            document.getElementById('wkText').innerText = pWeek + "%";
+            document.getElementById('wkCircle').style.strokeDashoffset = 157 - (157 * Math.min(pWeek, 100)) / 100;
+
+            document.getElementById('listSum').innerHTML = `
+                <span class="sum-tag t-genap">${countH.genap} Genap</span>
+                <span class="sum-tag t-kurang">${countH.kurang} Kurang</span>
+                <span class="sum-tag t-belum">${countH.belum} Belum</span>
+            `;
+
+            const container = document.getElementById('listCont');
+            if(listData.length === 0) {
+                container.innerHTML = `<p style="text-align:center; color:#475569; padding:20px; font-size:0.8rem;">Tidak ada jadwal tagihan nasional.</p>`;
+            } else {
+                container.innerHTML = listData.map(x => `
+                    <div class="n-item">
+                        <div class="n-info">
+                            <b>${x.nama} <span style="font-size:0.6rem; color:#10b981;">[${x.staf}]</span></b>
+                            <span>Target: Rp ${(x.target * 1000).toLocaleString('id-ID')}</span>
+                        </div>
+                        <span class="n-tag ${x.kelas}">${x.status}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // LOGIKA KALENDER & SIDEBAR ASLI
+        let _m = new Date().getMonth();
+        let _y = new Date().getFullYear();
+        let _h = [];
+        const _mN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+        o(_hR, (x) => { _h = x.val() || []; rC(); });
+
+        window.rC = () => {
+            const g = document.getElementById('cDs');
+            const t = document.getElementById('mText');
+            if(!g) return;
+            g.innerHTML = ''; t.innerText = `${_mN[_m]} ${_y}`;
+            const f = new Date(_y, _m, 1).getDay();
+            const dM = new Date(_y, _m + 1, 0).getDate();
+            let sP = (f === 0) ? 6 : f - 1;
+            for (let i = 0; i < sP; i++) g.innerHTML += `<div></div>`;
+            for (let d = 1; d <= dM; d++) {
+                const dS = `${_y}-${String(_m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const iH = _h.includes(dS);
+                const iT = new Date().toDateString() === new Date(_y, _m, d).toDateString();
+                g.innerHTML += `<div class="cal-date ${iH ? 'is-holiday' : ''} ${iT ? 'is-today' : ''}" onclick="tH('${dS}')">${d}</div>`;
+            }
+        };
+
+        window.tH = (dS) => {
+            let u = [..._h]; u.includes(dS) ? u = u.filter(x => x !== dS) : u.push(dS);
+            s(_hR, u);
+        };
+
+        window.cm = (x) => { _m += x; if (_m < 0) { _m = 11; _y--; } if (_m > 11) { _m = 0; _y++; } rC(); };
+        window.tsb = () => { document.getElementById('sb').classList.toggle('active'); document.getElementById('ovl').classList.toggle('show'); };
+        window.doL = () => { sessionStorage.clear(); window.location.replace("index.html"); };
+        window.sld = () => {
+            const l = JSON.parse(localStorage.getItem('AFIF_HOLIDAYS'));
+            if (l && l.length > 0 && confirm("Sync data lokal ke Cloud?")) {
+                const c = Array.from(new Set([..._h, ...l]));
+                s(_hR, c).then(() => { localStorage.removeItem('AFIF_HOLIDAYS'); alert("Berhasil!"); });
+            } else alert("Nol data lokal.");
+        };
+
+        rC();
+    </script>
+</body>
+</html>

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Detail Nasabah | AFIF CORP</title>
+    <script>
+        if (sessionStorage.getItem("isLoggedIn") !== "true") window.location.replace("index.html");
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: #020617; color: #ffffff; padding-bottom: 40px; }
+        .header { background: #0f172a; padding: 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1e293b; position: sticky; top: 0; z-index: 100; }
+        .header a { color: #10b981; text-decoration: none; }
+        .head-btns { display: flex; gap: 8px; }
+        .btn-act { background: none; border: 1px solid; padding: 6px 12px; border-radius: 10px; font-size: 0.7rem; font-weight: 800; cursor: pointer; }
+        .btn-edit { color: #10b981; border-color: #10b981; }
+        .btn-del { color: #ef4444; border-color: #ef4444; }
+        .container { padding: 20px; }
+        .profile-card { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 25px; border-radius: 28px; border: 1px solid #334155; margin-bottom: 25px; text-align: center; }
+        .profile-card h1 { font-size: 1.5rem; font-weight: 800; text-transform: uppercase; margin-bottom: 5px; }
+        .profile-card p { color: #94a3b8; font-size: 0.85rem; font-weight: 600; margin-bottom: 10px; }
+        .action-btns { display: flex; justify-content: center; gap: 15px; }
+        .btn-comm { width: 45px; height: 45px; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 1.2rem; }
+        .btn-wa { background: #25d366; color: white; }
+        .btn-tel { background: #3b82f6; color: white; }
+        .card-block { background: #0f172a; border: 1px solid #1e293b; border-radius: 24px; padding: 20px; margin-bottom: 25px; position: relative; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #1e293b; padding-bottom: 12px; margin-bottom: 15px; }
+        .card-title { font-size: 0.8rem; font-weight: 800; color: #10b981; }
+        .card-day { background: #10b981; color: #020617; padding: 2px 8px; border-radius: 6px; font-size: 0.65rem; font-weight: 800; }
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 15px; }
+        .stat-box { background: #1e293b; padding: 12px; border-radius: 15px; text-align: center; }
+        .stat-label { font-size: 0.6rem; color: #64748b; font-weight: 800; display: block; margin-bottom: 4px; text-transform: uppercase; }
+        .stat-val { font-size: 0.85rem; font-weight: 800; }
+        .stat-val.red { color: #ef4444; }
+        .timeline-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #1e293b; }
+        .ang-info { font-size: 0.85rem; font-weight: 700; color: #94a3b8; }
+        .ang-info b { color: #fff; }
+        .status-badge { font-size: 0.7rem; font-weight: 800; padding: 4px 10px; border-radius: 8px; text-transform: uppercase; }
+        .status-paid { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+        .status-skip { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+        .status-empty { color: #334155; }
+        #eM { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 2000; display: none; padding: 20px; overflow-y: auto; }
+        .modal-content { background: #0f172a; border: 1px solid #334155; border-radius: 24px; padding: 25px; max-width: 500px; margin: 0 auto; }
+        .modal-content h3 { margin-bottom: 20px; color: #10b981; font-size: 1.1rem; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 0.7rem; color: #64748b; margin-bottom: 5px; font-weight: 800; }
+        .form-group input, .form-group select { width: 100%; padding: 12px; background: #1e293b; border: 1px solid #334155; border-radius: 10px; color: #fff; outline: none; }
+        .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+        .btn-m { flex: 1; padding: 15px; border-radius: 12px; border: none; font-weight: 800; cursor: pointer; }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <header class="header">
+        <a href="8staf-list-nasabah.html"><i class="fa-solid fa-arrow-left fa-lg"></i></a>
+        <div class="head-btns">
+            <button class="btn-act btn-edit" onclick="_oM()"><i class="fa-solid fa-pen"></i> EDIT</button>
+            <button class="btn-act btn-del" onclick="_hD()"><i class="fa-solid fa-trash"></i> HAPUS</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="profile-card">
+            <h1 id="p_n">...</h1>
+            <p id="p_a">...</p>
+            <div class="action-btns">
+                <a href="#" id="wL" class="btn-comm btn-wa"><i class="fa-brands fa-whatsapp"></i></a>
+                <a href="#" id="tL" class="btn-comm btn-tel"><i class="fa-solid fa-phone"></i></a>
+            </div>
+        </div>
+        <div id="cL"></div>
+    </main>
+
+    <div id="eM">
+        <div class="modal-content">
+            <h3>Edit Data Nasabah</h3>
+            <div id="eFA"></div>
+            <div class="modal-btns">
+                <button class="btn-m" style="background:#1e293b; color:#fff;" onclick="_cM()">BATAL</button>
+                <button class="btn-m" style="background:#10b981; color:#020617;" onclick="_sE()">SIMPAN</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp as iA } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase as gD, ref as rF, onValue as oV, update as uP, remove as rM } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const _fC = {
+            apiKey: "AIzaSyBxZ8wbmUoyOv2BJ1WoBIQkVLGQHgysfVw",
+            authDomain: "afif-corp.firebaseapp.com",
+            databaseURL: "https://afif-corp-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "afif-corp",
+            appId: "1:993781704988:web:91d46997043fa7c66ab2d9"
+        };
+
+        const _aP = iA(_fC);
+        const _db = gD(_aP);
+        const _pM = new URLSearchParams(window.location.search);
+        const _gI = _pM.get('groupId');
+        let _cX = [];
+
+        function _lD() {
+            const _nR = rF(_db, 'PINTU_NASABAH');
+            oV(_nR, (s) => {
+                const _all = s.val() || {};
+                _cX = Object.values(_all).filter(x => x.groupId == _gI);
+                
+                if (_cX.length === 0) return window.location.replace("8staf-list-nasabah.html");
+
+                const _p = _cX[0];
+                document.getElementById('p_n').innerText = _p.nama;
+                document.getElementById('p_a').innerText = _p.alamat;
+                document.getElementById('wL').href = `https://wa.me/${_p.wa.replace(/^0/, '62')}`;
+                document.getElementById('tL').href = `tel:${_p.wa}`;
+
+                const _l = document.getElementById('cL');
+                _l.innerHTML = '';
+                _cX.sort((a,b)=>a.id-b.id).forEach((c, idx) => {
+                    let _dbay = 0, _lib = 0, _tml = '';
+                    for(let i=1; i<=17; i++){
+                        let _ang = c.log && c.log['ang'+i] ? c.log['ang'+i] : '';
+                        let _tgl = c.log && c.log['tgl'+i] ? c.log['tgl'+i] : '-';
+                        let _dV = '...';
+                        let _sC = 'status-empty';
+
+                        if (_ang !== '') {
+                            if (_ang.toLowerCase() === 'x' || _ang === '-') {
+                                _lib++; _dV = 'libur'; _sC = 'status-skip';
+                            } else {
+                                let _n = parseFloat(_ang);
+                                if(!isNaN(_n)) { _dbay += (_n * 1000); _dV = _ang; _sC = 'status-paid'; }
+                            }
+                        }
+                        _tml += `<div class="timeline-item"><span class="ang-info"><b>${i}.${_tgl}</b></span><span class="status-badge ${_sC}">${_dV}</span></div>`;
+                    }
+
+                    const _tt = c.nominalPinjam + (c.nominalPinjam*0.3);
+                    _l.innerHTML += `
+                        <div class="card-block">
+                            <div class="card-header"><span class="card-title">PINJAMAN #${idx+1} (${c.tglDaftar})</span><span class="card-day">BUKU: ${c.hariAngsuran.toUpperCase()}</span></div>
+                            <div class="stats-grid">
+                                <div class="stat-box"><span class="stat-label">POKOK</span><span class="stat-val">Rp ${c.nominalPinjam.toLocaleString()}</span></div>
+                                <div class="stat-box"><span class="stat-label">LIBUR</span><span class="stat-val red">${_lib}x</span></div>
+                                <div class="stat-box"><span class="stat-label">MASUK</span><span class="stat-val">Rp ${_dbay.toLocaleString()}</span></div>
+                                <div class="stat-box"><span class="stat-label">SISA</span><span class="stat-val red">Rp ${(_tt-_dbay).toLocaleString()}</span></div>
+                            </div>
+                            <div style="margin-top:10px; border-top: 1px dashed #1e293b;">${_tml}</div>
+                        </div>`;
+                });
+            });
+        }
+
+        window._oM = () => {
+            const _area = document.getElementById('eFA');
+            _area.innerHTML = `
+                <div class="form-group"><label>NAMA LENGKAP</label><input id="e_n" value="${_cX[0].nama}"></div>
+                <div class="form-group"><label>ALAMAT</label><input id="e_a" value="${_cX[0].alamat}"></div>
+                <div class="form-group"><label>NO WA</label><input id="e_w" value="${_cX[0].wa}"></div>
+                <hr style="border:0; border-top:1px solid #1e293b; margin:20px 0;">
+            `;
+            _cX.forEach((c, i) => {
+                _area.innerHTML += `
+                    <div style="background:#1e293b; padding:15px; border-radius:15px; margin-bottom:15px;">
+                        <p style="font-size:0.7rem; font-weight:800; color:#10b981; margin-bottom:10px;">KARTU #${i+1}</p>
+                        <div class="form-group"><label>HARI BUKU</label><select class="e_h" data-id="${c.id}">
+                            ${['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'].map(h => `<option value="${h}" ${c.hariAngsuran===h?'selected':''}>${h}</option>`).join('')}
+                        </select></div>
+                        <div class="form-group"><label>TGL PINJAM</label><input class="e_t" data-id="${c.id}" value="${c.tglDaftar}"></div>
+                        <div class="form-group"><label>BESAR PINJAMAN</label><input type="number" class="e_p" data-id="${c.id}" value="${c.nominalPinjam}"></div>
+                    </div>`;
+            });
+            document.getElementById('eM').style.display = 'block';
+        };
+
+        window._sE = async () => {
+            const _nN = document.getElementById('e_n').value.toUpperCase();
+            const _nA = document.getElementById('e_a').value;
+            const _nW = document.getElementById('e_w').value;
+            const _upd = {};
+
+            _cX.forEach(c => {
+                const _h = document.querySelector(`.e_h[data-id="${c.id}"]`).value;
+                const _t = document.querySelector(`.e_t[data-id="${c.id}"]`).value;
+                const _p = parseInt(document.querySelector(`.e_p[data-id="${c.id}"]`).value);
+                
+                _upd[`PINTU_NASABAH/${c.id}/nama`] = _nN;
+                _upd[`PINTU_NASABAH/${c.id}/alamat`] = _nA;
+                _upd[`PINTU_NASABAH/${c.id}/wa`] = _nW;
+                _upd[`PINTU_NASABAH/${c.id}/hariAngsuran`] = _h;
+                _upd[`PINTU_NASABAH/${c.id}/tglDaftar`] = _t;
+                _upd[`PINTU_NASABAH/${c.id}/nominalPinjam`] = _p;
+                _upd[`PINTU_NASABAH/${c.id}/nominalAngsuran`] = _p / 10;
+            });
+
+            await uP(rF(_db), _upd);
+            _cM();
+        };
+
+        window._cM = () => { document.getElementById('eM').style.display = 'none'; };
+
+        window._hD = async () => {
+            if(!confirm("Hapus seluruh kartu nasabah ini secara permanen dari Cloud?")) return;
+            const _upd = {};
+            _cX.forEach(c => { _upd[`PINTU_NASABAH/${c.id}`] = null; });
+            await uP(rF(_db), _upd);
+            window.location.replace("8staf-list-nasabah.html");
+        };
+
+        document.onkeydown = (e) => { if(e.keyCode == 123 || (e.ctrlKey && e.shiftKey && (e.keyCode == 73 || e.keyCode == 74)) || (e.ctrlKey && e.keyCode == 85)) return false; };
+        _lD();
+    </script>
+</body>
+</html>

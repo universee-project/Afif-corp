@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Buku Kerja | AFIF CORP</title>
+    <script>
+        if (sessionStorage.getItem("isLoggedIn") !== "true") window.location.replace("index.html");
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: #020617; color: #ffffff; }
+        .header { background: #0f172a; padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1e293b; position: sticky; top: 0; left: 0; z-index: 2000; }
+        .day-badge { background: #10b981; color: #020617; padding: 5px 12px; border-radius: 8px; font-weight: 800; font-size: 0.8rem; }
+        .table-wrapper { width: 100vw; overflow-x: auto; padding: 10px; }
+        table { border-collapse: collapse; width: max-content; background: #0f172a; font-size: 0.7rem; }
+        th { background: #1e293b; color: #10b981; padding: 12px 10px; border: 1px solid #334155; text-transform: uppercase; position: relative; }
+        td { border: 1px solid #334155; padding: 5px; text-align: center; }
+        .editable-input { background: transparent; border: none; color: white; text-align: center; font-size: 0.7rem; width: 100%; outline: none; padding: 5px; }
+        .editable-input:focus { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+        .sticky-name { position: sticky; left: 0; z-index: 100; background: #1e293b !important; min-width: 130px; border-right: 2px solid #10b981 !important; box-shadow: 2px 0 5px rgba(0,0,0,0.5); }
+        th.sticky-name { z-index: 110; }
+        .cell-box { display: flex; flex-direction: column; gap: 2px; width: 55px; }
+        .in-tgl { background: transparent; border: none; border-bottom: 1px solid #334155; color: #64748b; font-size: 0.6rem; text-align: center; outline: none; }
+        .in-nom { background: transparent; border: none; color: #10b981; font-weight: 800; font-size: 0.75rem; text-align: center; outline: none; }
+        .status-lunas { color: #10b981; font-weight: 800; }
+        .status-belum { color: #ef4444; font-weight: 800; }
+        .empty-box { text-align: center; padding: 50px; color: #475569; width: 100vw; }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <header class="header">
+        <a href="javascript:history.back()" style="color: #10b981;"><i class="fa-solid fa-arrow-left"></i></a>
+        <h2 id="cD" style="font-size: 1rem;">...</h2>
+        <div class="day-badge">AFIF CORP</div>
+    </header>
+
+    <div class="table-wrapper">
+        <table id="tB">
+            <thead>
+                <tr>
+                    <th class="sticky-name">Nama</th>
+                    <th>Tgl Pinjam</th>
+                    <th>Besar Pinjam</th>
+                    <th>Alamat</th>
+                    <th>Angsuran</th>
+                    <th>Saldo (30%)</th>
+                    <script>
+                        for(let i=1; i<=17; i++) document.write(`<th>${i}</th>`);
+                    </script>
+                    <th>Kekurangan</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="bD"></tbody>
+        </table>
+        <div id="nD" class="empty-box" style="display:none;">
+            <i class="fa-solid fa-folder-open" style="font-size: 2rem; margin-bottom: 10px;"></i>
+            <p>Buku ini masih kosong.</p>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp as iA } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase as gD, ref as rF, onValue as oV, update as uP, get as gT } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const _fB = {
+            apiKey: "AIzaSyBxZ8wbmUoyOv2BJ1WoBIQkVLGQHgysfVw",
+            authDomain: "afif-corp.firebaseapp.com",
+            databaseURL: "https://afif-corp-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "afif-corp",
+            appId: "1:993781704988:web:91d46997043fa7c66ab2d9"
+        };
+
+        const _aP = iA(_fB);
+        const _db = gD(_aP);
+        const _sD = sessionStorage.getItem("selectedDay") || "Senin";
+        const _sN = sessionStorage.getItem("stafName");
+        const _rL = sessionStorage.getItem("role");
+        let _hY = [];
+
+        document.getElementById('cD').innerText = "BUKU " + _sD.toUpperCase();
+
+        oV(rF(_db, 'AFIF_HOLIDAYS'), (s) => {
+            _hY = s.val() || [];
+            _rT();
+        });
+
+        function _dBT(t) {
+            const b = [];
+            if(!t || !t.includes('/')) return Array(18).fill('-');
+            const [d, m] = t.split('/').map(Number);
+            let r = new Date(new Date().getFullYear(), m - 1, d);
+            for(let i = 1; i <= 17; i++) {
+                r.setDate(r.getDate() + 7);
+                let s = 0;
+                while(s < 10) {
+                    let k = `${r.getFullYear()}-${String(r.getMonth() + 1).padStart(2, '0')}-${String(r.getDate()).padStart(2, '0')}`;
+                    if(_hY.includes(k)) { r.setDate(r.getDate() + 7); s++; } else break;
+                }
+                b[i] = r.getDate() + '/' + (r.getMonth() + 1);
+            }
+            return b;
+        }
+
+        function _rT() {
+            oV(rF(_db, 'PINTU_NASABAH'), (s) => {
+                const d = s.val() || {};
+                const f = Object.values(d).filter(n => {
+                    const h = n.hariAngsuran === _sD;
+                    const st = (_rL === "bos") ? true : (n.stafLapangan === _sN);
+                    return h && st;
+                });
+
+                const t = document.getElementById('bD');
+                const e = document.getElementById('nD');
+                const x = document.getElementById('tB');
+
+                if (f.length === 0) { x.style.display = 'none'; e.style.display = 'block'; return; }
+                x.style.display = 'table'; e.style.display = 'none'; t.innerHTML = '';
+
+                f.forEach(n => {
+                    const sl = n.nominalPinjam + (n.nominalPinjam * 0.3);
+                    const j = _dBT(n.tglDaftar);
+                    let tB = 0;
+                    for(let i=1; i<=17; i++) {
+                        let v = n.log && n.log['ang'+i] ? parseFloat(n.log['ang'+i]) : 0;
+                        if(!isNaN(v)) tB += (v * 1000);
+                    }
+                    const ss = sl - tB;
+                    const tr = document.createElement('tr');
+                    let h = `
+                        <td class="sticky-name"><input class="editable-input" value="${n.nama}" onchange="window._eU('${n.id}','nama',this.value)"></td>
+                        <td><input class="editable-input" value="${n.tglDaftar || '01/05'}" onchange="window._eU('${n.id}','tglDaftar',this.value)"></td>
+                        <td><input class="editable-input" type="number" value="${n.nominalPinjam}" onchange="window._eU('${n.id}','nominalPinjam',this.value)"></td>
+                        <td><input class="editable-input" value="${n.alamat}" onchange="window._eU('${n.id}','alamat',this.value)"></td>
+                        <td style="color:#10b981">${Math.floor((sl/10)/1000)}k</td>
+                        <td style="color:#10b981">${sl.toLocaleString()}</td>
+                    `;
+                    for(let i=1; i<=17; i++) {
+                        const tO = j[i];
+                        const tV = (n.log && n.log['tgl'+i]) ? n.log['tgl'+i] : tO;
+                        h += `<td><div class="cell-box">
+                            <input class="in-tgl" value="${tV}" onchange="window._uL('${n.id}','tgl${i}',this.value)">
+                            <input class="in-nom" placeholder="0" value="${n.log && n.log['ang'+i] ? n.log['ang'+i] : ''}" 
+                                   onchange="window._uL('${n.id}','ang${i}',this.value,'${tO}')">
+                        </div></td>`;
+                    }
+                    h += `<td style="color:#ef4444; font-weight:800">${ss.toLocaleString()}</td>
+                          <td>${ss <= 0 ? '<span class="status-lunas">LUNAS</span>' : '<span class="status-belum">BELUM</span>'}</td>`;
+                    tr.innerHTML = h; t.appendChild(tr);
+                });
+            }, { onlyOnce: true });
+        }
+
+        window._uL = async (id, k, v, tO) => {
+            const r = rF(_db, `PINTU_NASABAH/${id}/log`);
+            const u = {}; u[k] = v;
+            if (k.startsWith('ang') && v !== '' && tO) {
+                const idx = k.replace('ang', '');
+                const s = await gT(rF(_db, `PINTU_NASABAH/${id}/log/tgl${idx}`));
+                if(!s.exists()) u['tgl'+idx] = tO;
+            }
+            uP(r, u).then(() => _rT());
+        };
+
+        window._eU = async (id, k, v) => {
+            const r = rF(_db, `PINTU_NASABAH/${id}`);
+            if (k === 'nama' || k === 'alamat') {
+                const s = await gT(r);
+                const gI = s.val().groupId;
+                const d = await gT(rF(_db, 'PINTU_NASABAH'));
+                const a = d.val();
+                const up = {};
+                Object.keys(a).forEach(kX => {
+                    if(a[kX].groupId === gI) up[`PINTU_NASABAH/${kX}/${k}`] = (k === 'nama' ? v.toUpperCase() : v);
+                });
+                uP(rF(_db), up).then(() => _rT());
+            } else {
+                const o = {}; o[k] = (k === 'nominalPinjam' ? parseInt(v) : v);
+                uP(r, o).then(() => _rT());
+            }
+        };
+
+        document.onkeydown = (e) => { if(e.keyCode == 123 || (e.ctrlKey && e.shiftKey && (e.keyCode == 73 || e.keyCode == 74)) || (e.ctrlKey && e.keyCode == 85)) return false; };
+    </script>
+</body>
+</html>

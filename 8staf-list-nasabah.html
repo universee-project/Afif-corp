@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Daftar Nasabah | AFIF CORP</title>
+    <script>
+        if (sessionStorage.getItem("isLoggedIn") !== "true") window.location.replace("index.html");
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: #020617; color: #ffffff; padding-bottom: 30px; }
+        .header { background: #0f172a; padding: 20px; display: flex; align-items: center; gap: 15px; border-bottom: 1px solid #1e293b; position: sticky; top: 0; z-index: 100; }
+        .header a { color: #10b981; text-decoration: none; font-size: 1.2rem; }
+        .header h2 { font-size: 1.1rem; font-weight: 800; }
+        .container { padding: 20px; }
+        .summary-card { background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 15px 20px; border-radius: 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 10px 20px rgba(16, 185, 129, 0.2); }
+        .summary-info span { font-size: 0.75rem; font-weight: 700; color: #020617; text-transform: uppercase; opacity: 0.8; }
+        .summary-info h3 { font-size: 1.5rem; font-weight: 800; color: #020617; }
+        .summary-icon { font-size: 2rem; color: rgba(2, 6, 23, 0.2); }
+        .search-container { margin-bottom: 25px; position: relative; }
+        .search-input { width: 100%; padding: 16px 16px 16px 48px; background: #0f172a; border: 1px solid #1e293b; border-radius: 18px; color: white; outline: none; font-size: 0.9rem; transition: 0.3s; }
+        .search-input:focus { border-color: #10b981; background: #1e293b; box-shadow: 0 0 15px rgba(16,185,129,0.1); }
+        .search-container i { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: #64748b; }
+        .list-container { display: grid; gap: 16px; } 
+        .nasabah-item { background: #0f172a; border: 1px solid #1e293b; padding: 20px; border-radius: 24px; display: flex; justify-content: space-between; align-items: center; text-decoration: none; color: inherit; position: relative; transition: 0.3s; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        .nasabah-item:active { transform: scale(0.97); background: #1e293b; }
+        .nasabah-item::before { content: ''; position: absolute; left: 0; top: 20%; bottom: 20%; width: 4px; background: #10b981; border-radius: 0 4px 4px 0; }
+        .info h4 { font-size: 1rem; color: #fff; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px; }
+        .info p { font-size: 0.75rem; color: #94a3b8; font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+        .info p i { color: #10b981; width: 14px; }
+        .badge-count { background: #10b981; color: #020617; padding: 2px 8px; border-radius: 6px; font-size: 0.6rem; font-weight: 800; }
+        .info .tag { display: inline-block; padding: 4px 10px; border-radius: 8px; background: rgba(16, 185, 129, 0.15); color: #10b981; font-size: 0.7rem; font-weight: 800; margin-top: 8px; border: 1px solid rgba(16, 185, 129, 0.2); }
+        .chevron { color: #1e293b; font-size: 1.2rem; transition: 0.3s; }
+        .nasabah-item:hover .chevron { color: #10b981; transform: translateX(3px); }
+        .empty-state { text-align: center; padding: 80px 20px; color: #475569; }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <header class="header">
+        <a href="4staf-dash.html"><i class="fa-solid fa-arrow-left"></i></a>
+        <h2>Daftar Nasabah Anda</h2>
+    </header>
+
+    <main class="container">
+        <div class="summary-card">
+            <div class="summary-info">
+                <span>Total Nasabah</span>
+                <h3 id="uC">0</h3>
+            </div>
+            <div class="summary-icon"><i class="fa-solid fa-users"></i></div>
+        </div>
+
+        <div class="search-container">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" class="search-input" placeholder="Cari nama atau alamat..." id="sI" onkeyup="window._S()">
+        </div>
+
+        <div id="nL" class="list-container"></div>
+        <div id="nD" class="empty-state" style="display: none;">
+            <i class="fa-solid fa-users-slash" style="font-size: 3.5rem; opacity: 0.1; margin-bottom: 15px;"></i>
+            <p>Data tidak ditemukan.</p>
+        </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp as iA } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase as gD, ref as rF, onValue as oV } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const _0xC = {
+            apiKey: "AIzaSyBxZ8wbmUoyOv2BJ1WoBIQkVLGQHgysfVw",
+            authDomain: "afif-corp.firebaseapp.com",
+            databaseURL: "https://afif-corp-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "afif-corp",
+            appId: "1:993781704988:web:91d46997043fa7c66ab2d9"
+        };
+
+        const _aP = iA(_0xC);
+        const _dB = gD(_aP);
+        const _sN = sessionStorage.getItem("stafName");
+        const _rL = sessionStorage.getItem("role");
+
+        oV(rF(_dB, 'PINTU_NASABAH'), (s) => {
+            const d = s.val() || {};
+            const l = document.getElementById('nL');
+            const e = document.getElementById('nD');
+            const c = document.getElementById('uC');
+
+            let _all = Object.values(d).filter(n => {
+                return (_rL === "bos") ? true : (n.stafLapangan === _sN);
+            });
+
+            if (_all.length === 0) {
+                e.style.display = 'block';
+                l.innerHTML = '';
+                c.innerText = "0";
+                return;
+            }
+
+            _all.sort((a, b) => b.id - a.id);
+
+            const _g = [];
+            const _v = new Set();
+
+            _all.forEach(n => {
+                if (!_v.has(n.groupId)) {
+                    const _cC = _all.filter(x => x.groupId === n.groupId).length;
+                    _g.push({ ...n, _cC });
+                    _v.add(n.groupId);
+                }
+            });
+
+            c.innerText = _g.length;
+            e.style.display = 'none';
+            l.innerHTML = '';
+
+            _g.forEach(n => {
+                const i = document.createElement('a');
+                i.href = `9staf-detail-nasabah.html?groupId=${n.groupId}`;
+                i.className = 'nasabah-item';
+                const b = n._cC > 1 ? `<span class="badge-count">${n._cC} KARTU</span>` : '';
+
+                i.innerHTML = `
+                    <div class="info">
+                        <h4>${n.nama || 'NA'} ${b}</h4>
+                        <p><i class="fa-solid fa-location-dot"></i> ${n.alamat || '-'}</p>
+                        <p><i class="fa-solid fa-calendar-day"></i> Buku: ${n.hariAngsuran || '-'}</p>
+                        <span class="tag">Input: ${n.tglDaftar || '-'}</span>
+                    </div>
+                    <div class="chevron"><i class="fa-solid fa-chevron-right"></i></div>
+                `;
+                l.appendChild(i);
+            });
+        });
+
+        window._S = () => {
+            let i = document.getElementById('sI').value.toLowerCase();
+            let it = document.getElementsByClassName('nasabah-item');
+            let f = false;
+            for (let x = 0; x < it.length; x++) {
+                let t = it[x].innerText.toLowerCase();
+                if (t.includes(i)) { it[x].style.display = ""; f = true; } else it[x].style.display = "none";
+            }
+            document.getElementById('nD').style.display = f ? "none" : "block";
+        };
+
+        document.onkeydown = (e) => {
+            if(e.keyCode == 123 || (e.ctrlKey && e.shiftKey && (e.keyCode == 73 || e.keyCode == 74)) || (e.ctrlKey && e.keyCode == 85)) return false;
+        };
+    </script>
+</body>
+</html>

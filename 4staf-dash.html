@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Staf Dashboard | AFIF CORP</title>
+    <script>
+        if (sessionStorage.getItem("isLoggedIn") !== "true") window.location.replace("index.html");
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: #020617; color: #ffffff; overflow-x: hidden; padding-bottom: 50px; }
+        .top-header { background: #0f172a; padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1e293b; position: sticky; top: 0; z-index: 1000; }
+        .brand-logo-top { font-weight: 800; color: #10b981; display: flex; align-items: center; gap: 10px; }
+        .menu-btn { background: #1e293b; color: #10b981; border: none; width: 45px; height: 45px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .container { padding: 20px; }
+        .welcome-msg h1 { font-size: 1.4rem; letter-spacing: -1px; }
+        .name-tag { color: #10b981; }
+        .r-t-c { color: #64748b; font-size: 0.8rem; font-weight: 700; margin-top: 4px; display: flex; align-items: center; gap: 6px; }
+
+        /* --- STATS GRID --- */
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; }
+        .stat-box { background: #0f172a; border: 1px solid #1e293b; border-radius: 20px; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; text-align: center; min-height: 115px; justify-content: space-between; }
+        
+        .pc-ring { position: relative; width: 55px; height: 55px; }
+        .pc-ring svg { transform: rotate(-90deg); width: 55px; height: 55px; }
+        .pc-ring circle { fill: none; stroke-width: 6; stroke-linecap: round; }
+        .pc-ring .bg { stroke: #1e293b; }
+        .pc-ring .progress { stroke: #10b981; stroke-dasharray: 157; stroke-dashoffset: 157; transition: 1s ease; }
+        .pc-ring .progress.weekly { stroke: #3b82f6; }
+        .pc-percent { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 800; }
+        
+        .stat-label { font-size: 0.55rem; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 4px; }
+        .stat-val { font-size: 0.7rem; font-weight: 800; color: #fff; }
+
+        /* --- WEEKLY GRID --- */
+        .w-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 20px; }
+        .w-day { background: #0f172a; border: 1px solid #1e293b; padding: 10px 5px; border-radius: 15px; text-align: center; cursor: pointer; transition: 0.3s; }
+        .w-day.active { border-color: #10b981; background: rgba(16, 185, 129, 0.15); transform: scale(1.05); }
+        .w-day span { display: block; font-size: 0.6rem; font-weight: 800; color: #64748b; text-transform: uppercase; }
+
+        /* --- MAIN INSIGHT --- */
+        .i-card { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border: 1px solid #334155; border-radius: 24px; padding: 20px; margin-top: 20px; }
+        .i-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .i-label { font-size: 0.75rem; font-weight: 800; color: #94a3b8; }
+        .i-val { font-size: 1.5rem; font-weight: 800; color: #fff; }
+        .i-sub { font-size: 0.7rem; color: #10b981; font-weight: 700; }
+        .i-title-day { color: #10b981; font-weight: 800; font-size: 0.9rem; margin-bottom: 10px; display: block; text-transform: uppercase; }
+
+        /* --- STATUS LIST --- */
+        .list-box { background: #0f172a; border: 1px solid #1e293b; border-radius: 20px; margin-top: 20px; padding: 15px; }
+        .list-title { font-size: 0.8rem; font-weight: 800; color: #94a3b8; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+        .list-summary { display: flex; gap: 6px; margin-bottom: 15px; flex-wrap: wrap; }
+        .sum-tag { font-size: 0.55rem; font-weight: 800; padding: 4px 8px; border-radius: 6px; }
+
+        .n-item { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #1e293b; font-size: 0.85rem; align-items: center; }
+        .n-info b { display: block; color: #fff; font-size: 0.85rem; }
+        .n-info span { font-size: 0.7rem; color: #64748b; font-weight: 700; }
+        .n-tag { padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 0.65rem; text-transform: uppercase; min-width: 80px; text-align: center; }
+        
+        .t-genap { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+        .t-kurang { background: rgba(251, 191, 36, 0.1); color: #fbbf24; }
+        .t-belum { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+
+        .asset-card { background: #10b981; color: #020617; border-radius: 20px; padding: 20px; margin-top: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .asset-info h4 { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; opacity: 0.8; }
+        .asset-info p { font-size: 1.4rem; font-weight: 800; }
+
+        .sidebar { width: 280px; background: #0f172a; border-left: 1px solid #1e293b; padding: 30px 20px; height: 100vh; position: fixed; right: -280px; top: 0; z-index: 2000; transition: 0.4s; }
+        .sidebar.active { right: 0; }
+        .nav-link { text-decoration: none; color: #94a3b8; padding: 14px 18px; border-radius: 14px; display: flex; align-items: center; gap: 15px; font-weight: 600; margin-bottom: 8px; cursor: pointer; }
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: none; z-index: 1500; backdrop-filter: blur(4px); }
+        .overlay.show { display: block; }
+    </style>
+</head>
+<body>
+
+    <div class="overlay" id="ovl" onclick="tM()"></div>
+
+    <header class="top-header">
+        <div class="brand-logo-top"><i class="fa-solid fa-building-columns"></i> <span>AFIF CORP.</span></div>
+        <button class="menu-btn" onclick="tM()"><i class="fa-solid fa-bars-staggered"></i></button>
+    </header>
+
+    <nav class="sidebar" id="sb">
+        <div style="margin-bottom: 40px; padding-left: 10px;"><p style="color: #64748b; font-size: 0.7rem; font-weight: 800;">MENU OPERASIONAL</p></div>
+        <a href="5staf-add-nasabah.html" class="nav-link"><i class="fa-solid fa-user-plus"></i> Tambah Nasabah</a>
+        <a href="8staf-list-nasabah.html" class="nav-link"><i class="fa-solid fa-address-book"></i> All List Nasabah</a>
+        <a href="6staf-buku-harian.html" class="nav-link"><i class="fa-solid fa-briefcase"></i> Meja Kerja</a>
+        <a onclick="sessionStorage.clear(); window.location.replace('index.html');" class="nav-link" style="color:#ef4444; margin-top:20px;"><i class="fa-solid fa-power-off"></i> Log Out</a>
+    </nav>
+
+    <main class="container">
+        <div class="welcome-msg">
+            <h1>Halo, <span class="name-tag" id="sND">...</span></h1>
+            <div id="rTC" class="r-t-c"></div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="pc-ring">
+                    <svg><circle class="bg" cx="27.5" cy="27.5" r="25"></circle><circle id="pcCircle" class="progress" cx="27.5" cy="27.5" r="25"></circle></svg>
+                    <div class="pc-percent" id="pcText" style="color:#10b981">0%</div>
+                </div>
+                <span class="stat-label">Skor Harian</span>
+            </div>
+            <div class="stat-box">
+                <div class="pc-ring">
+                    <svg><circle class="bg" cx="27.5" cy="27.5" r="25"></circle><circle id="wkCircle" class="progress weekly" cx="27.5" cy="27.5" r="25"></circle></svg>
+                    <div class="pc-percent" id="wkText" style="color:#3b82f6">0%</div>
+                </div>
+                <span class="stat-label">Skor Mingguan</span>
+            </div>
+            <div class="stat-box">
+                <i class="fa-solid fa-wallet" style="color: #f59e0b; font-size: 1.1rem; margin-top:5px;"></i>
+                <div>
+                    <span class="stat-label">Total Masuk</span>
+                    <div class="stat-val" id="wkVal">Rp 0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="w-grid" id="wG">
+            <div class="w-day" onclick="_selH('Senin')" id="d-Senin"><span>Sen</span></div>
+            <div class="w-day" onclick="_selH('Selasa')" id="d-Selasa"><span>Sel</span></div>
+            <div class="w-day" onclick="_selH('Rabu')" id="d-Rabu"><span>Rab</span></div>
+            <div class="w-day" onclick="_selH('Kamis')" id="d-Kamis"><span>Kam</span></div>
+            <div class="w-day" onclick="_selH('Jumat')" id="d-Jumat"><span>Jum</span></div>
+            <div class="w-day" onclick="_selH('Sabtu')" id="d-Sabtu"><span>Sab</span></div>
+            <div class="w-day" onclick="_selH('Minggu')" id="d-Minggu"><span>Min</span></div>
+        </div>
+
+        <div class="i-card">
+            <span class="i-title-day" id="viewTitle">HARI INI</span>
+            <div class="i-row">
+                <div><span class="i-label">STORTING</span><div class="i-val" id="tgVal">Rp 0</div></div>
+                <div style="text-align:right;"><span class="i-label">UANG MASUK</span><div class="i-sub" id="inVal">Rp 0</div></div>
+            </div>
+            <div style="width:100%; height:8px; background:#1e293b; border-radius:10px; overflow:hidden;">
+                <div id="pBar" style="width:0%; height:100%; background:#10b981; transition:0.8s ease;"></div>
+            </div>
+        </div>
+
+        <div class="list-box">
+            <div class="list-title"><i class="fa-solid fa-clipboard-list"></i> DETAIL TAGIHAN TANGGAL <span id="dateLabel"></span></div>
+            <div class="list-summary" id="listSum"></div>
+            <div id="listCont"></div>
+        </div>
+
+        <div class="asset-card">
+            <div class="asset-info"><h4>Uang di Lapangan</h4><p id="asVal">Rp 0</p></div>
+            <i class="fa-solid fa-money-bill-trend-up fa-2xl" style="opacity:0.3;"></i>
+        </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const _config = {
+            apiKey: "AIzaSyBxZ8wbmUoyOv2BJ1WoBIQkVLGQHgysfVw",
+            authDomain: "afif-corp.firebaseapp.com",
+            databaseURL: "https://afif-corp-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "afif-corp",
+            appId: "1:993781704988:web:91d46997043fa7c66ab2d9"
+        };
+
+        const _app = initializeApp(_config);
+        const _db = getDatabase(_app);
+        const _stafRaw = sessionStorage.getItem("stafName") || "STAF";
+        document.getElementById('sND').innerText = _stafRaw;
+
+        let _raw = {};
+        let _activeH = new Intl.DateTimeFormat('id-ID', { weekday: 'long' }).format(new Date());
+
+        function _uTime() {
+            const n = new Date();
+            const f = new Intl.DateTimeFormat('id-ID', {
+                weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+                hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+            }).format(n);
+            document.getElementById('rTC').innerHTML = `<i class="fa-regular fa-clock"></i> ${f} WIB`;
+        }
+        setInterval(_uTime, 1000); _uTime();
+
+        window._selH = (h) => { _activeH = h; _render(); };
+
+        onValue(ref(_db, 'PINTU_NASABAH'), (s) => { _raw = s.val() || {}; _render(); });
+
+        function _render() {
+            const now = new Date();
+            const todayName = new Intl.DateTimeFormat('id-ID', { weekday: 'long' }).format(now);
+            const filterStaf = _stafRaw.toLowerCase().trim();
+            
+            const getKunciTgl = (dayName) => {
+                const names = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+                const targetIdx = names.indexOf(dayName);
+                const currentIdx = now.getDay();
+                const diff = targetIdx - currentIdx;
+                const d = new Date(now);
+                d.setDate(now.getDate() + diff);
+                return d.getDate() + "/" + (d.getMonth() + 1);
+            };
+
+            const kunciTgl = getKunciTgl(_activeH);
+            document.getElementById('viewTitle').innerText = _activeH === todayName ? "HARI INI" : "HARI " + _activeH.toUpperCase();
+            document.getElementById('dateLabel').innerText = `(${kunciTgl})`;
+
+            document.querySelectorAll('.w-day').forEach(el => el.classList.remove('active'));
+            if(document.getElementById('d-' + _activeH)) document.getElementById('d-' + _activeH).classList.add('active');
+
+            let stortingVal = 0, masukHarian = 0, totalPiutang = 0;
+            let weeklyTarget = 0, weeklyIn = 0;
+            let countH = { genap: 0, kurang: 0, belum: 0 };
+            let listData = [];
+
+            // LOGIKA RESET OTOMATIS: Hitung tanggal Senin - Minggu untuk minggu berjalan
+            const curr = new Date();
+            const dayNum = curr.getDay() || 7;
+            const monday = new Date(curr.setDate(curr.getDate() - dayNum + 1));
+            let weekDates = [];
+            for(let i=0; i<7; i++) {
+                let d = new Date(monday);
+                d.setDate(monday.getDate() + i);
+                weekDates.push(d.getDate() + "/" + (d.getMonth() + 1));
+            }
+
+            Object.values(_raw).forEach(n => {
+                const stafLap = (n.stafLapangan || "").toLowerCase().trim();
+                if(stafLap !== filterStaf) return;
+
+                const sl = (parseFloat(n.nominalPinjam) || 0) * 1.3;
+                let totalTerbayarGlobal = 0;
+                let angSesuaiTglActive = 0;
+                
+                for(let i=1; i<=17; i++) {
+                    let v = n.log && n.log['ang'+i] ? parseFloat(n.log['ang'+i]) : 0;
+                    if(!isNaN(v)) totalTerbayarGlobal += (v * 1000);
+                    
+                    let tglLog = n.log ? n.log['tgl'+i] : "";
+                    if(tglLog === kunciTgl) angSesuaiTglActive += v;
+                    if(weekDates.includes(tglLog)) weeklyIn += (v * 1000);
+                }
+                
+                const ss = sl - totalTerbayarGlobal;
+                if(ss > 0) totalPiutang += ss;
+
+                // LOGIKA FLEKSIBEL: Hitung target mingguan hanya jika ada nasabah yang terjadwal
+                // (Termasuk Sabtu/Minggu jika ada datanya)
+                if(ss > 0) {
+                    const tarNasabah = Math.floor((sl / 10) / 1000);
+                    weeklyTarget += tarNasabah;
+                }
+
+                // DATA HARI AKTIF YANG DIPILIH
+                if(ss > 0 && n.hariAngsuran === _activeH) {
+                    const nominalAng = Math.floor((sl / 10) / 1000);
+                    stortingVal += nominalAng;
+
+                    if(angSesuaiTglActive === 0) {
+                        listData.push({ nama: n.nama, target: nominalAng, status: "Belum Bayar", kelas: "t-belum" });
+                        countH.belum++;
+                    } else {
+                        if(angSesuaiTglActive >= nominalAng) {
+                            listData.push({ nama: n.nama, target: nominalAng, status: "Genap", kelas: "t-genap" });
+                            countH.genap++;
+                        } else {
+                            listData.push({ nama: n.nama, target: nominalAng, status: "Kurang", kelas: "t-kurang" });
+                            countH.kurang++;
+                        }
+                    }
+                }
+                masukHarian += angSesuaiTglActive;
+            });
+
+            // UPDATE UI
+            document.getElementById('tgVal').innerText = "Rp " + (stortingVal * 1000).toLocaleString('id-ID');
+            document.getElementById('inVal').innerText = "Rp " + (masukHarian * 1000).toLocaleString('id-ID');
+            document.getElementById('asVal').innerText = "Rp " + totalPiutang.toLocaleString('id-ID');
+            document.getElementById('wkVal').innerText = "Rp " + weeklyIn.toLocaleString('id-ID');
+            
+            // SKOR HARIAN
+            const pDay = stortingVal > 0 ? Math.round((masukHarian / stortingVal) * 100) : 0;
+            document.getElementById('pcText').innerText = pDay + "%";
+            document.getElementById('pcCircle').style.strokeDashoffset = 157 - (157 * Math.min(pDay, 100)) / 100;
+            document.getElementById('pBar').style.width = Math.min(pDay, 100) + "%";
+
+            // SKOR MINGGUAN (FLEXIBEL 7 HARI & RESET OTOMATIS)
+            const pWeek = weeklyTarget > 0 ? Math.round(((weeklyIn/1000) / weeklyTarget) * 100) : 0;
+            document.getElementById('wkText').innerText = pWeek + "%";
+            document.getElementById('wkCircle').style.strokeDashoffset = 157 - (157 * Math.min(pWeek, 100)) / 100;
+
+            document.getElementById('listSum').innerHTML = `
+                <span class="sum-tag t-genap">${countH.genap} Genap</span>
+                <span class="sum-tag t-kurang">${countH.kurang} Kurang</span>
+                <span class="sum-tag t-belum">${countH.belum} Belum</span>
+            `;
+
+            const container = document.getElementById('listCont');
+            container.innerHTML = listData.length === 0 ? `<p style="text-align:center; color:#475569; padding:20px; font-size:0.8rem;">Tidak ada jadwal tagihan.</p>` : 
+            listData.map(x => `
+                <div class="n-item">
+                    <div class="n-info"><b>${x.nama}</b><span>Target: Rp ${(x.target * 1000).toLocaleString('id-ID')}</span></div>
+                    <span class="n-tag ${x.kelas}">${x.status}</span>
+                </div>
+            `).join('');
+        }
+
+        window.tM = () => { document.getElementById('sb').classList.toggle('active'); document.getElementById('ovl').classList.toggle('show'); };
+    </script>
+</body>
+</html>
